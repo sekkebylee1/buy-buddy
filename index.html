@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buy Buddy</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", sans-serif; max-width: 480px; margin: 0 auto; padding: 24px 16px; min-height: 100vh; background: linear-gradient(160deg, #e0f7ef, #fff4e6); color: #2d3748; }
+    h1 { text-align: center; color: #0f766e; }
+    h2 { font-size: 20px; margin-top: 0; }
+    input, button { font-family: inherit; font-size: 16px; border-radius: 10px; padding: 10px 14px; }
+    button { border: none; background: #0f766e; color: white; cursor: pointer; }
+    button:hover { opacity: 0.85; }
+    #showAdd, #showList { width: calc(50% - 4px); }
+    section { background: white; border-radius: 16px; padding: 20px; margin-top: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    input { width: 100%; border: 2px solid #cbd5e0; margin-bottom: 8px; }
+    #addButton { width: 100%; background: #f97316; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 6px; background: #f7fafc; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+    li span { flex: 1; overflow-wrap: anywhere; }
+    li button { font-size: 14px; padding: 6px 10px; }
+    li button:last-child { background: #e53e3e; }
+    .done { text-decoration: line-through; color: gray; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>🛒 Buy Buddy</h1>
+  <button id="showAdd">เพิ่มของ</button>
+  <button id="showList">รายการ</button>
+
+  <!-- ส่วนที่ 1: หน้าเพิ่มของ -->
+  <section id="addView">
+    <h2>เพิ่มของที่ต้องซื้อ</h2>
+    <input id="taskInput" placeholder="พิมพ์ชื่อของ">
+    <button id="addButton">บันทึก</button>
+    <p id="message"></p>
+  </section>
+
+  <!-- ส่วนที่ 2: หน้ารายการของ -->
+  <section id="listView" class="hidden">
+    <h2>รายการ</h2>
+    <p id="summary"></p>
+    <ul id="taskList"></ul>
+  </section>
+
+  <script>
+    // Array เก็บของทั้งหมด โหลดจาก LocalStorage ถ้าไม่มีให้เป็น Array ว่าง
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    const addView = document.getElementById("addView");
+    const listView = document.getElementById("listView");
+    const taskInput = document.getElementById("taskInput");
+    const message = document.getElementById("message");
+    const taskList = document.getElementById("taskList");
+    const summary = document.getElementById("summary");
+
+    // สลับหน้าจอ
+    function showView(name) {
+      if (name === "add") {
+        addView.classList.remove("hidden");
+        listView.classList.add("hidden");
+      } else {
+        addView.classList.add("hidden");
+        listView.classList.remove("hidden");
+        renderTasks();
+      }
+    }
+
+    // บันทึกข้อมูล (แปลง Array เป็นข้อความก่อน)
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    // รับข้อมูลและตรวจสอบด้วย If-Else
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (text === "") {
+        message.textContent = "กรุณาพิมพ์ชื่อของก่อน";
+      } else {
+        tasks.push({ name: text, done: false });
+        saveTasks();
+        taskInput.value = "";
+        message.textContent = "บันทึกแล้ว";
+      }
+    }
+
+    // ใช้ Loop แสดงของทีละรายการ
+    function renderTasks() {
+      taskList.innerHTML = "";
+      let doneCount = 0;
+
+      for (let i = 0; i < tasks.length; i++) {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = tasks[i].name + " ";
+
+        if (tasks[i].done) {
+          name.className = "done";
+          doneCount++;
+        }
+
+        const toggle = document.createElement("button");
+        toggle.textContent = tasks[i].done ? "ยกเลิก" : "ซื้อแล้ว";
+        toggle.onclick = function () {
+          tasks[i].done = !tasks[i].done;
+          saveTasks();
+          renderTasks();
+        };
+
+        const remove = document.createElement("button");
+        remove.textContent = "ลบ";
+        remove.onclick = function () {
+          tasks.splice(i, 1);
+          saveTasks();
+          renderTasks();
+        };
+
+        li.append(name, toggle, remove);
+        taskList.appendChild(li);
+      }
+
+      if (tasks.length === 0) {
+        summary.textContent = "ยังไม่มีรายการ";
+      } else {
+        summary.textContent = "ซื้อแล้ว " + doneCount + " จาก " + tasks.length + " รายการ";
+      }
+    }
+
+    document.getElementById("showAdd").onclick = function () { showView("add"); };
+    document.getElementById("showList").onclick = function () { showView("list"); };
+    document.getElementById("addButton").onclick = addTask;
+  </script>
+</body>
+</html>
